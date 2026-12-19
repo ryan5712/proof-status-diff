@@ -1,0 +1,30 @@
+{
+  "count": 5,
+  "solved": [
+    {
+      "problem_id": "demo-alpha",
+      "pr_url": "https://example.invalid/pull/101",
+      "outcome": "known"
+    },
+    {
+      "problem_id": "demo-alpha",
+      "pr_url": "https://example.invalid/pull/102",
+      "outcome": "step"
+    },
+    {
+      "problem_id": "demo-beta",
+      "pr_url": "https://example.invalid/pull/103",
+      "outcome": "misstated"
+    },
+    {
+      "problem_id": "demo-gamma",
+      "pr_url": "https://example.invalid/pull/106",
+      "outcome": "pending"
+    },
+    {
+      "problem_id": "demo-epsilon",
+      "pr_url": "https://example.invalid/pull/107",
+      "outcome": "pending"
+    }
+  ]
+}

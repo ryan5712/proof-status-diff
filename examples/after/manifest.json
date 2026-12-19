@@ -1,0 +1,27 @@
+{
+  "schema": "lts.public-snapshot.v1",
+  "synthetic": true,
+  "created_at": "2026-01-02T12:00:03+00:00",
+  "review_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "includes_returns": false,
+  "files": {
+    "solved.json": {
+      "bytes": 663,
+      "sha256": "810b0cd147b28dd821dec35db5320a92f1be648819b9e306c4efafe58e7e0849",
+      "url": "https://lefttosolve.com/api/solved",
+      "fetched_at": "2026-01-02T12:00:00+00:00"
+    },
+    "open_review.json": {
+      "bytes": 99,
+      "sha256": "7f8826f70c4f688f7e171460745561cc52def3d459820d1f417ed58a1242674a",
+      "url": "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/content/open_review.json",
+      "fetched_at": "2026-01-02T12:00:01+00:00"
+    },
+    "community_review.json": {
+      "bytes": 147,
+      "sha256": "eeb2cf7e85c7dcdfae901ca4b34d617f498c1f759a5ae3ba4d34f9d93d7e07e0",
+      "url": "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/content/community_review.json",
+      "fetched_at": "2026-01-02T12:00:02+00:00"
+    }
+  }
+}

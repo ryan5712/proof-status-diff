@@ -1,0 +1,13 @@
+{
+  "known": {},
+  "flagged": {
+    "demo-beta": {
+      "issue": 202
+    }
+  },
+  "checked": {
+    "demo-alpha": {
+      "issue": 201
+    }
+  }
+}
