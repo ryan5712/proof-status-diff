@@ -1,8 +1,8 @@
 # proof-status-diff
 
 Reconcile two [Left to Solve research snapshots](https://lefttosolve.com/research)
-offline. See which credited results changed classification, which links appeared
-or disappeared, and which problem reviews changed in the meantime.
+offline. See which credited results changed classification or proof direction,
+which links appeared or disappeared, and which problem reviews changed.
 
 A pending count of two can stay at two even if **both original results were
 reclassified**. The synthetic example below shows how a dashboard update can
@@ -34,8 +34,22 @@ five rows per capture. Every outcome total stays the same.
 | demo-gamma | 104 | known | absent |
 | demo-gamma | 106 | absent | pending |
 
-The report lists six changed rows and counts one unchanged row. The two
+The report lists six outcome changes and counts one unchanged outcome. The two
 demo-gamma links stay separate. Two problems have changed review records.
+
+### Check a simulated direction correction
+
+In this fictional example, link 102 stays a `step`. Its recorded `polarity`
+changes from `proof` to `disproof`. The Markdown **Recorded polarity** table
+shows the change even though the linked outcome is unchanged. This example
+makes no claim about a correction on the live site.
+
+To audit the result, run the JSON command above and find the pair
+`demo-alpha` and `https://example.invalid/pull/102` in `polarity_changes`.
+Look up that exact pair in each example's `solved.json`. Check the two
+`polarity` values and verify that both `outcome` values match. The pair
+should be absent from `changes`. Links 101 and 103 lack direction data, so
+`polarity_uncompared` is 2. The reclassification count remains 2.
 
 ## Compare your captures
 
@@ -60,6 +74,11 @@ redirection truncates an existing file.
   links per problem, several problems per batch and site receipts. A new link
   is an addition. A missing link says only that this capture lacks that row.
   A changed URL creates two observations. Only a shared pair can be reclassified.
+- **Polarity.** Compare only matched links with explicit `proof` or `disproof`
+  on both sides. Missing, null and unrecognized values leave the direction
+  unknown. An outcome change and a direction change can affect the same
+  pair, so count distinct pairs before combining the two lists. The tool
+  reads recorded labels and does not check the underlying mathematics.
 - **Outcome counts.** Count all credited rows by the site's `outcome`, including
   steps and rows without links. Unknown labels are preserved and flagged.
   A missing, null or empty link contributes to a separate per-problem histogram.
@@ -88,7 +107,8 @@ JSON schema `proof-status-diff.v1` uses the following fields.
 | --- | --- |
 | `before`, `after` | Manifest SHA-256, capture time, review commit, synthetic marker and per-file provenance |
 | `outcomes`, `unrecognized_outcomes` | Earlier and later counts, signed deltas and any labels outside the documented six |
-| `linked_counts`, `changes` | Summary and individual added, missing or reclassified pairs. A null outcome means the pair was absent |
+| `linked_counts`, `changes` | Outcome counts and individual added, missing or reclassified pairs. A null outcome means the pair was absent |
+| `polarity_changes`, `polarity_uncompared` | Pairs with a known direction change and the number of matched pairs lacking a known direction on either side. Added in v0.2.0 |
 | `unlinked_rows`, `unlinked_changes` | Totals and changed per-problem histograms for rows without links |
 | `review_changes`, `reviews` | Number of changed problems, their records and context for changed results. A null count means a source was unavailable |
 

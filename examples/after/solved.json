@@ -9,7 +9,8 @@
     {
       "problem_id": "demo-alpha",
       "pr_url": "https://example.invalid/pull/102",
-      "outcome": "step"
+      "outcome": "step",
+      "polarity": "disproof"
     },
     {
       "problem_id": "demo-beta",

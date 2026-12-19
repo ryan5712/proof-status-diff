@@ -68,6 +68,11 @@ class DiffTests(unittest.TestCase):
         self.assertTrue(all(r["delta"] == 0 for r in report["outcomes"].values()))
         self.assertEqual(report["linked_counts"],
                          dict(added=2, missing=2, reclassified=2, unchanged=1))
+        self.assertEqual(report["polarity_changes"], [
+            dict(problem_id="demo-alpha", pr_url="https://example.invalid/pull/102",
+                 before="proof", after="disproof")
+        ])
+        self.assertEqual(report["polarity_uncompared"], 2)
         self.assertEqual([(r["pr_url"].split("/")[-1], r["before"], r["after"])
                           for r in report["changes"] if r["change"] == "reclassified"],
                          [("101", "pending", "known"), ("103", "pending", "misstated")])
@@ -82,12 +87,57 @@ class DiffTests(unittest.TestCase):
                          hashlib.sha256((self.before / "manifest.json").read_bytes()).hexdigest())
         self.assertTrue(report["after"]["marked_synthetic"])
 
+    def test_only_polarity_changes(self):
+        for folder, direction in ((self.before, "proof"), (self.after, "disproof")):
+            row = dict(problem_id="demo", pr_url="https://example.invalid/pull/42",
+                       outcome="pending", polarity=direction)
+            replace(folder, SOLVED, {"count": 1, "solved": [row]})
+        for name in (OPEN, COMMUNITY):
+            replace(self.after, name, read(self.before, name))
+        report = self.output()
+        self.assertEqual(report["changes"], [])
+        self.assertEqual(report["linked_counts"],
+                         dict(added=0, missing=0, reclassified=0, unchanged=1))
+        self.assertEqual(report["review_changes"], 0)
+        self.assertEqual(report["polarity_changes"], [
+            dict(problem_id="demo", pr_url=row["pr_url"], before="proof", after="disproof")
+        ])
+        self.assertIn("| `demo` | `https://example.invalid/pull/42` | `proof` | `disproof` |",
+                      self.output(fmt="markdown"))
+
+    def test_polarity_and_outcome_can_both_change(self):
+        for folder, direction in ((self.before, "disproof"), (self.after, "proof")):
+            data = read(folder, SOLVED)
+            data["solved"][0]["polarity"] = direction
+            replace(folder, SOLVED, data)
+        report = self.output()
+        self.assertEqual(report["linked_counts"]["reclassified"], 2)
+        self.assertEqual([(r["pr_url"].split("/")[-1], r["before"], r["after"])
+                          for r in report["polarity_changes"]],
+                         [("101", "disproof", "proof"), ("102", "proof", "disproof")])
+        self.assertEqual(report["polarity_uncompared"], 1)
+
+    def test_unknown_directions_are_never_inferred(self):
+        known = {"polarity": "disproof"}
+        pairs = [({}, known), (known, {"polarity": None}),
+                 ({"polarity": "unspecified"}, known), (known, {"polarity": False})]
+        for side, folder in enumerate((self.before, self.after)):
+            rows = []
+            for i, pair in enumerate(pairs, 1):
+                rows.append(dict(problem_id="demo", pr_url=f"https://example.invalid/pull/{i}",
+                                 outcome="known", **pair[side]))
+            replace(folder, SOLVED, {"count": len(rows), "solved": rows})
+        report = self.output()
+        self.assertEqual(report["polarity_changes"], [])
+        self.assertEqual(report["polarity_uncompared"], 4)
+        self.assertIn("missing or unknown polarity on either side: 4", self.output(fmt="markdown"))
+
     def test_same_snapshot_zero(self):
         report = self.output(self.after, self.after)
         self.assertEqual(report["linked_counts"],
                          dict(added=0, missing=0, reclassified=0, unchanged=5))
         self.assertEqual(report["review_changes"], 0)
-        for field in ("changes", "unlinked_changes", "reviews"):
+        for field in ("changes", "polarity_changes", "unlinked_changes", "reviews"):
             self.assertEqual(report[field], [])
 
     def test_repeatable_output_independent_of_location(self):

@@ -116,7 +116,8 @@ def results(data):
               f"{where}: invalid pr_url")
         key = (problem, url)
         check(key not in linked, f"{where}: duplicate (problem_id, pr_url)")
-        linked[key] = outcome
+        polarity = row.get("polarity")
+        linked[key] = (outcome, polarity if polarity in ("proof", "disproof") else None)
     return linked, unlinked, counts
 
 
@@ -204,10 +205,20 @@ def check_order(old, new):
 def compare(before, after):
     check_order(before.metadata, after.metadata)
     changes, unlinked, reviews = [], [], []
+    polarity_changes = []
+    polarity_uncompared = 0
     counts = dict(added=0, missing=0, reclassified=0, unchanged=0)
     changed_problems = set()
     for key in sorted(before.linked.keys() | after.linked.keys()):
-        a, b = before.linked.get(key), after.linked.get(key)
+        a, first = before.linked.get(key, (None, None))
+        b, last = after.linked.get(key, (None, None))
+        if a is not None and b is not None:
+            if first is None or last is None:
+                polarity_uncompared += 1
+            elif first != last:
+                changed_problems.add(key[0])
+                polarity_changes.append(dict(problem_id=key[0], pr_url=key[1],
+                                             before=first, after=last))
         if a == b:
             counts["unchanged"] += 1
             continue
@@ -242,6 +253,7 @@ def compare(before, after):
         "before": before.metadata, "after": after.metadata,
         "outcomes": totals, "unrecognized_outcomes": sorted(labels - OUTCOMES),
         "linked_counts": counts, "changes": changes,
+        "polarity_changes": polarity_changes, "polarity_uncompared": polarity_uncompared,
         "unlinked_rows": {side: sum(s.counts.values()) - len(s.linked)
                           for side, s in (("before", before), ("after", after))},
         "unlinked_changes": unlinked,
@@ -249,6 +261,7 @@ def compare(before, after):
         "reviews": reviews,
         "limits": [
             "Counts measure credited rows. Only the site's outcome supplies the classification.",
+            "Linked counts track outcomes. Polarity is compared separately on matched links.",
             "Missing means absent from this capture. It does not establish a withdrawal.",
             "Reviews describe problems. A community check alone cannot confirm a result.",
             "Retrieval order does not establish event order or Git ancestry. Sources can be cached.",
@@ -279,7 +292,7 @@ def markdown(report):
     if any(report[side]["marked_synthetic"] for side in ("before", "after")):
         lines += ["> Synthetic example data included. Do not cite as real findings.", ""]
     lines += [
-        f"Linked results: {counts['added']} added, {counts['missing']} missing, "
+        f"Linked outcomes: {counts['added']} added, {counts['missing']} missing, "
         f"{counts['reclassified']} reclassified, {counts['unchanged']} unchanged.",
         "", "## Recorded outcomes", "",
         "| Outcome | Before | After | Delta |", "| --- | ---: | ---: | ---: |",
@@ -290,7 +303,7 @@ def markdown(report):
         lines += ["", "Unrecognized labels preserved verbatim: " +
                   ", ".join(map(code, report["unrecognized_outcomes"]))]
 
-    lines += ["", "## Linked changes", ""]
+    lines += ["", "## Linked outcome changes", ""]
     if report["changes"]:
         lines += ["| Problem | PR or receipt | Change | Before | After |", "|---|---|---|---|---|"]
         for row in report["changes"]:
@@ -298,7 +311,17 @@ def markdown(report):
             lines.append(f"| {code(row['problem_id'])} | {code(row['pr_url'])} | "
                          f"{row['change']} | {a} | {b} |")
     else:
-        lines.append("No linked changes.")
+        lines.append("No linked outcome changes.")
+
+    directions = report["polarity_changes"]
+    lines += ["", "## Recorded polarity", "",
+              f"Direction changes: {len(directions)}. Matched links with missing or unknown "
+              f"polarity on either side: {report['polarity_uncompared']}."]
+    if directions:
+        lines += ["", "| Problem | PR or receipt | Before | After |", "|---|---|---|---|"]
+        for row in directions:
+            lines.append(f"| {code(row['problem_id'])} | {code(row['pr_url'])} | "
+                         f"{code(row['before'])} | {code(row['after'])} |")
 
     rows = report["unlinked_rows"]
     lines += ["", "## Rows without links", "",
